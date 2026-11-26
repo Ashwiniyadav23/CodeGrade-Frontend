@@ -19,7 +19,7 @@ export default function Review() {
   const A = s.assessment
   return <><PageHeader title={A?.title} sub={`${s.student?.full_name} · ${s.student?.email} · version ${s.version}`} action={<Badge tone={statusTone[s.status]}>{s.status}</Badge>}/>
     <Card className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-      {(s.zip_path || s.file_id) && <Button variant="outline" onClick={()=>api.download(`/submissions/${id}/download`,'submission.zip')}>Download ZIP</Button>}
+      {(s.zip_path || s.file_id || s.cloudinary_url) && <Button variant="outline" onClick={()=>api.download(`/submissions/${id}/download`,'submission.zip')}>Download ZIP</Button>}
       {s.github_url && <a className="text-blue-600 hover:underline" href={s.github_url} target="_blank">GitHub repository</a>}
       <div className="ml-auto flex gap-2"><Button variant="danger" onClick={remove} disabled={!!busy || editing}>Delete permanently</Button><Button variant="outline" onClick={run} disabled={!!busy || editing}>{busy==='ai'?'Evaluating…':ev?'Re-run AI evaluation':'Run AI evaluation'}</Button>
         {ev && !editing && <Button variant="outline" onClick={()=>setEditing(true)} disabled={!!busy}>Edit feedback</Button>}
