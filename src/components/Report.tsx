@@ -8,9 +8,9 @@ export default function Report({ ev, editable, onChange }:Props) {
     const total = criteria.reduce((s,c)=>s+Number(c.score),0) + Number(ev.theory_total || 0)
     onChange?.({ ...ev, criteria, total, performance_level: levelFor(total) })
   }
-  const list = (k:'strengths'|'weaknesses'|'suggestions', title:string) => <Card><h3 className="mb-3 text-sm font-semibold tracking-tight text-slate-900">{title}</h3>
+  const list = (k:'strengths'|'weaknesses'|'suggestions', title:string) => <Card className="min-w-0"><h3 className="mb-3 text-sm font-semibold tracking-tight text-slate-900">{title}</h3>
     {editable ? <textarea rows={5} value={ev[k].join('\n')} onChange={e=>onChange?.({ ...ev, [k]: e.target.value.split('\n').filter(Boolean) })}/>
-    : <ul className="list-disc space-y-2 pl-4 text-sm leading-6 text-slate-600">{ev[k].map((s,i)=><li key={i}>{s}</li>)}</ul>}</Card>
+    : <ul className="list-disc space-y-2 pl-4 text-sm leading-6 text-slate-600 [overflow-wrap:anywhere]">{ev[k].map((s,i)=><li key={i}>{s}</li>)}</ul>}</Card>
   return <div className="space-y-4">
     <Card className="flex items-center justify-between overflow-hidden bg-gradient-to-r from-white via-white to-blue-50/70"><div><div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total marks</div><div className="mt-1 text-4xl font-semibold tracking-tight text-slate-950">{ev.total}<span className="text-xl font-normal text-slate-400"> / {ev.max}</span></div><div className="mt-2 text-sm text-slate-600">Performance: <span className="font-semibold text-slate-900">{ev.performance_level}</span></div></div>
       <Badge tone={ev.status==='published'?'green':'amber'}>{ev.status==='published'?'Published':'Draft'}</Badge></Card>
