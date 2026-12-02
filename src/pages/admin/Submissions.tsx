@@ -35,6 +35,7 @@ const statusStyle = (row: Row) => ({
 export default function Submissions() {
   const [rows, setRows] = useState<Row[]>([])
   const [tab, setTab] = useState<Tab>('all')
+  const [studentQuery, setStudentQuery] = useState('')
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -46,7 +47,14 @@ export default function Submissions() {
   useEffect(() => { void load() }, [])
 
   const counts = useMemo(() => rows.reduce((acc, row) => { acc[groupFor(row)] += 1; return acc }, { pending: 0, in_review: 0, evaluated: 0, published: 0 }), [rows])
-  const filtered = useMemo(() => tab === 'all' ? rows : rows.filter(row => groupFor(row) === tab), [rows, tab])
+  const filtered = useMemo(() => {
+    const query = studentQuery.trim().toLowerCase()
+    return rows.filter(row => {
+      const matchesTab = tab === 'all' || groupFor(row) === tab
+      const studentText = `${row.student?.full_name ?? ''} ${row.student?.email ?? ''}`.toLowerCase()
+      return matchesTab && (!query || studentText.includes(query))
+    })
+  }, [rows, tab, studentQuery])
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const selectTab = (next: Tab) => { setTab(next); setPage(1) }
@@ -67,6 +75,10 @@ export default function Submissions() {
       <div><h1 className="text-[32px] font-semibold leading-tight tracking-tight sm:text-[40px]">Submissions</h1><p className="mt-2 text-base text-[#bdbdbd] sm:text-xl">Manage and evaluate student work</p></div>
       <div className="w-fit rounded-full bg-[#06172a] px-4 py-2 text-sm font-medium tracking-wide text-[#3b9cff] sm:text-base">{loading ? '—' : rows.length} Submissions</div>
     </header>
+
+    <div className="border-b border-[#202020] py-5">
+      <label className="relative block w-full sm:max-w-md"><span className="sr-only">Search students by name or email</span><span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg text-[#858585]">⌕</span><input value={studentQuery} onChange={event => { setStudentQuery(event.target.value); setPage(1) }} placeholder="Search students by name or email" className="!h-12 !rounded-2xl !border-[#303030] !bg-[#101010] !pl-11 !text-[#ededed] !shadow-none placeholder:!text-[#777] focus:!border-[#3b9cff] focus:!ring-[#3b9cff]/20" /></label>
+    </div>
 
     <section aria-label="Submission summary" className="grid grid-cols-2 border-b border-[#202020] py-6 sm:grid-cols-4 sm:py-8">
       {summaries.map((summary, index) => <div key={summary.label} className={`px-2 py-3 sm:px-4 sm:py-2 ${index > 0 ? 'sm:border-l sm:border-[#171717]' : ''}`}>
@@ -110,7 +122,7 @@ export default function Submissions() {
           <p className="text-sm text-[#858585]">Showing <span className="text-[#ddd]">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}</span> of <span className="text-[#ddd]">{filtered.length}</span> submissions</p>
           <div className="flex items-center gap-2"><Button variant="outline" className="h-9 border-[#333] bg-[#111] text-[#ddd] hover:bg-[#202020]" disabled={page <= 1} onClick={() => setPage(current => Math.max(1, current - 1))}>← Previous</Button><span className="px-2 text-sm text-[#999]">Page {page} of {pageCount}</span><Button variant="outline" className="h-9 border-[#333] bg-[#111] text-[#ddd] hover:bg-[#202020]" disabled={page >= pageCount} onClick={() => setPage(current => Math.min(pageCount, current + 1))}>Next →</Button></div>
         </footer>
-      </div> : <div className="rounded-[22px] border border-[#292929] px-5 py-16 text-center"><p className="font-semibold">{rows.length ? 'No submissions in this status' : 'No submissions yet'}</p><p className="mt-1 text-sm text-[#999]">{rows.length ? 'Choose another tab to view submissions.' : 'Student submissions will appear here.'}</p></div>}
+      </div> : <div className="rounded-[22px] border border-[#292929] px-5 py-16 text-center"><p className="font-semibold">{studentQuery ? 'No matching students' : rows.length ? 'No submissions in this status' : 'No submissions yet'}</p><p className="mt-1 text-sm text-[#999]">{studentQuery ? 'Try a different student name or email.' : rows.length ? 'Choose another tab to view submissions.' : 'Student submissions will appear here.'}</p></div>}
     </section>
   </div>
 }
