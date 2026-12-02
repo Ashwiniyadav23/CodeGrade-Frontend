@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
-import { Badge, Button, Card, PageHeader } from '../../components/ui'
+import { Button } from '../../components/ui'
 
 type Row = {
   id: string
@@ -24,13 +24,13 @@ const groupFor = (row: Row): Exclude<Tab, 'all'> => {
   if (row.evaluation_status === 'draft' || row.status === 'review') return 'evaluated'
   return 'pending'
 }
-const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?'
-const dateParts = (date: string) => {
-  const parsed = new Date(date)
-  return { date: parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }), time: parsed.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
-}
-const statusLabel = (row: Row) => ({ pending: 'Pending', in_review: 'In review', evaluated: 'Evaluated', published: 'Published' }[groupFor(row)])
-const statusColor = (row: Row) => ({ pending: 'amber', in_review: 'blue', evaluated: 'violet', published: 'green' }[groupFor(row)])
+const dateLabel = (date: string) => new Date(date).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+const timeLabel = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const statusLabel = (row: Row) => ({ pending: 'Pending', in_review: 'In Review', evaluated: 'Evaluated', published: 'Published' }[groupFor(row)])
+const statusStyle = (row: Row) => ({
+  pending: 'bg-[#2a160b] text-[#ff762e]', in_review: 'bg-[#0b1b2f] text-[#4da3ff]',
+  evaluated: 'bg-[#17112b] text-[#b69bff]', published: 'bg-[#0d2418] text-[#5cdb91]',
+}[groupFor(row)])
 
 export default function Submissions() {
   const [rows, setRows] = useState<Row[]>([])
@@ -54,66 +54,63 @@ export default function Submissions() {
 
   const remove = async (id: string) => {
     if (!confirm('Permanently delete this submission, its evaluation, and uploaded files? This cannot be undone.')) return
-    try { await api.del(`/submissions/${id}`); await load() } catch (e: any) { alert(e.message) }
+    try { await api.del(`/submissions/${id}`); await load() } catch (error: any) { alert(error.message) }
   }
 
-  const metrics = [
-    { label: 'Total submissions', value: rows.length, icon: '▤', tone: 'slate' },
-    { label: 'Pending', value: counts.pending, icon: '◷', tone: 'amber' },
-    { label: 'In review', value: counts.in_review, icon: '◌', tone: 'blue' },
-    { label: 'Evaluated', value: counts.evaluated, icon: '✓', tone: 'violet' },
-    { label: 'Published', value: counts.published, icon: '↗', tone: 'green' },
+  const summaries = [
+    { label: 'All', value: rows.length }, { label: 'Pending', value: counts.pending },
+    { label: 'In Review', value: counts.in_review }, { label: 'Evaluated', value: counts.evaluated + counts.published },
   ]
 
-  return <>
-    <PageHeader title="Submissions" sub="Review student work, track evaluation progress, and publish results." />
+  return <div className="min-h-screen border border-[#292929] bg-black px-5 py-7 text-[#ededed] sm:rounded-[30px] sm:px-7 sm:py-8 lg:px-10 lg:py-8">
+    <header className="flex flex-col gap-5 border-b border-[#202020] pb-7 sm:flex-row sm:items-center sm:justify-between">
+      <div><h1 className="text-[32px] font-semibold leading-tight tracking-tight sm:text-[40px]">Submissions</h1><p className="mt-2 text-base text-[#bdbdbd] sm:text-xl">Manage and evaluate student work</p></div>
+      <div className="w-fit rounded-full bg-[#06172a] px-4 py-2 text-sm font-medium tracking-wide text-[#3b9cff] sm:text-base">{loading ? '—' : rows.length} Submissions</div>
+    </header>
 
-    <section aria-label="Submission summary" className="mb-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      {metrics.map(metric => <Card key={metric.label} className="flex items-center gap-3.5 p-4">
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-semibold ${metric.tone === 'amber' ? 'bg-amber-50 text-amber-700' : metric.tone === 'blue' ? 'bg-blue-50 text-blue-700' : metric.tone === 'violet' ? 'bg-violet-50 text-violet-700' : metric.tone === 'green' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{metric.icon}</div>
-        <div><p className="text-xs font-medium text-slate-500">{metric.label}</p><p className="mt-0.5 text-2xl font-semibold tracking-tight text-slate-950">{loading ? '—' : metric.value}</p></div>
-      </Card>)}
+    <section aria-label="Submission summary" className="grid grid-cols-2 border-b border-[#202020] py-6 sm:grid-cols-4 sm:py-8">
+      {summaries.map((summary, index) => <div key={summary.label} className={`px-2 py-3 sm:px-4 sm:py-2 ${index > 0 ? 'sm:border-l sm:border-[#171717]' : ''}`}>
+        <p className="text-[28px] font-semibold leading-none tracking-tight sm:text-[40px]">{loading ? '—' : summary.value}</p><p className="mt-3 text-sm text-[#bdbdbd] sm:mt-5 sm:text-lg">{summary.label}</p>
+      </div>)}
     </section>
 
-    <Card className="overflow-hidden p-0">
-      <div className="border-b border-slate-200 px-4 pt-2 sm:px-6">
-        <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Filter submissions by status">
-          {tabs.map(item => <button key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => selectTab(item.id)} className={`relative flex shrink-0 items-center gap-2 px-3 py-4 text-sm font-semibold transition ${tab === item.id ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'}`}>
-            {item.label}<span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tab === item.id ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{item.id === 'all' ? rows.length : counts[item.id]}</span>
-            {tab === item.id && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-blue-600" />}
-          </button>)}
-        </div>
-      </div>
+    <nav className="flex gap-2 overflow-x-auto border-b border-[#202020] py-5" role="tablist" aria-label="Filter submissions by status">
+      {tabs.map(item => <button key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => selectTab(item.id)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition sm:px-4 sm:text-base ${tab === item.id ? 'bg-[#06172a] text-[#3b9cff]' : 'bg-[#202020] text-[#e1e1e1] hover:bg-[#2c2c2c]'}`}>
+        {item.label}
+      </button>)}
+    </nav>
 
-      {loading ? <div className="px-5 py-16 text-center text-sm text-slate-500">Loading submissions…</div> : loadError ? <div className="px-5 py-16 text-center"><p className="text-sm font-semibold text-slate-800">Couldn’t load submissions</p><p className="mt-1 text-sm text-slate-500">{loadError}</p><Button className="mt-4" variant="outline" onClick={() => void load()}>Try again</Button></div> : pageRows.length ? <>
-        <div className="hidden grid-cols-[minmax(190px,1.15fr)_minmax(170px,1fr)_minmax(130px,.8fr)_minmax(110px,.7fr)_minmax(100px,.65fr)_auto] gap-4 border-b border-slate-100 bg-slate-50/70 px-6 py-3 text-[10px] font-bold uppercase tracking-[.12em] text-slate-400 lg:grid">
-          <span>Student</span><span>Assessment</span><span>Submitted</span><span>Status</span><span>Score</span><span className="text-right">Actions</span>
-        </div>
-        <div className="divide-y divide-slate-100">
-          {pageRows.map(row => {
-            const submitted = dateParts(row.created_at)
-            const group = groupFor(row)
-            return <article key={row.id} className="px-4 py-5 transition hover:bg-slate-50/60 sm:px-6">
-              <div className="grid gap-4 lg:grid-cols-[minmax(190px,1.15fr)_minmax(170px,1fr)_minmax(130px,.8fr)_minmax(110px,.7fr)_minmax(100px,.65fr)_auto] lg:items-center lg:gap-4">
-                <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">{initials(row.student?.full_name)}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{row.student?.full_name || 'Unknown student'}</p><p className="truncate text-xs text-slate-500">{row.student?.email || 'No email'}</p></div></div>
-                <div className="min-w-0 pl-[52px] lg:pl-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">Assessment</p><p className="truncate text-sm font-semibold text-slate-800">{row.assessment?.title || 'Untitled assessment'}</p><p className="mt-0.5 text-xs text-slate-500">{row.assessment?.difficulty || 'Level not set'}{row.assessment?.language ? ` · ${row.assessment.language}` : ''}</p></div>
-                <div className="pl-[52px] text-xs text-slate-600 lg:pl-0"><span className="mr-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">Submitted</span><span className="font-medium">{submitted.date}</span><span className="ml-2 text-slate-400">{submitted.time}</span></div>
-                <div className="pl-[52px] lg:pl-0"><Badge tone={statusColor(row)}>{statusLabel(row)}</Badge></div>
-                <div className="pl-[52px] lg:pl-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">Score</p><p className="text-sm font-semibold text-slate-800">{row.total != null ? <>{row.total}<span className="font-normal text-slate-400"> / {row.assessment?.max_marks ?? '—'}</span></> : <span className="font-normal text-slate-400">Not evaluated</span>}</p></div>
-                <div className="flex flex-wrap gap-2 pl-[52px] lg:justify-end lg:pl-0">
-                  {group === 'pending' || group === 'in_review' ? <Link to={`/admin/submissions/${row.id}`}><Button className="h-9 px-3">Review submission <span aria-hidden="true">→</span></Button></Link> : <Link to={`/admin/submissions/${row.id}`}><Button className="h-9 px-3" variant="outline">View evaluation</Button></Link>}
-                  {group === 'evaluated' && <Link to={`/admin/submissions/${row.id}?publish=1`}><Button className="h-9 px-3" variant="outline">Publish result</Button></Link>}
-                  <Button className="h-9 px-3" variant="ghost" onClick={() => void remove(row.id)} aria-label={`Delete submission by ${row.student?.full_name || 'unknown student'}`}>Delete</Button>
-                </div>
-              </div>
-            </article>
-          })}
-        </div>
-        <footer className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-xs text-slate-500">Showing <span className="font-semibold text-slate-700">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}</span> of <span className="font-semibold text-slate-700">{filtered.length}</span> submissions</p>
-          <div className="flex items-center gap-2"><Button variant="outline" className="h-9 px-3" disabled={page <= 1} onClick={() => setPage(current => Math.max(1, current - 1))}>← Previous</Button><span className="px-2 text-xs font-medium text-slate-500">Page {page} of {pageCount}</span><Button variant="outline" className="h-9 px-3" disabled={page >= pageCount} onClick={() => setPage(current => Math.min(pageCount, current + 1))}>Next →</Button></div>
+    <section className="pt-7">
+      <div className="mb-5 flex items-center justify-between"><h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Submission list</h2>{tab !== 'all' && <span className="text-sm text-[#858585]">{filtered.length} results</span>}</div>
+
+      {loading ? <div className="rounded-[22px] border border-[#292929] px-5 py-16 text-center text-sm text-[#999]">Loading submissions…</div> : loadError ? <div className="rounded-[22px] border border-[#292929] px-5 py-16 text-center"><p className="font-semibold">Couldn’t load submissions</p><p className="mt-1 text-sm text-[#999]">{loadError}</p><Button className="mt-4" onClick={() => void load()}>Try again</Button></div> : pageRows.length ? <div className="space-y-4">
+        {pageRows.map(row => {
+          const group = groupFor(row)
+          return <article key={row.id} className="rounded-[22px] border border-[#292929] px-5 py-5 transition-colors hover:border-[#454545] sm:px-6 sm:py-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0"><h3 className="truncate text-lg font-semibold sm:text-2xl">{row.student?.full_name || 'Unknown student'}</h3><p className="mt-2 break-all text-sm text-[#bdbdbd] sm:text-base">{row.student?.email || 'No email'}</p></div>
+              <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium sm:text-base ${statusStyle(row)}`}>{statusLabel(row)}</span>
+            </div>
+            <div className="my-5 border-t border-[#202020] sm:my-6" />
+            <dl className="space-y-3.5 sm:space-y-4">
+              <div className="flex items-start justify-between gap-5"><dt className="text-sm text-[#bdbdbd] sm:text-base">Assessment</dt><dd className="max-w-[68%] text-right text-base font-semibold sm:text-xl">{row.assessment?.title || 'Untitled assessment'}{row.assessment?.difficulty && <span className="mt-1 block text-xs font-normal text-[#858585] sm:text-sm">{row.assessment.difficulty}{row.assessment.language ? ` · ${row.assessment.language}` : ''}</span>}</dd></div>
+              <div className="flex items-start justify-between gap-5"><dt className="text-sm text-[#bdbdbd] sm:text-base">Submitted</dt><dd className="text-right text-base font-semibold sm:text-xl">{dateLabel(row.created_at)} · {timeLabel(row.created_at)}</dd></div>
+              <div className="flex items-start justify-between gap-5"><dt className="text-sm text-[#bdbdbd] sm:text-base">Score</dt><dd className="text-right text-base font-semibold sm:text-xl">{row.total != null ? `${row.total} / ${row.assessment?.max_marks ?? '—'}` : <span className="font-normal text-[#858585]">Not evaluated</span>}</dd></div>
+            </dl>
+            <div className="my-5 border-t border-[#202020] sm:my-6" />
+            <div className="flex flex-wrap justify-end gap-2">
+              {(group === 'pending' || group === 'in_review') && <Link to={`/admin/submissions/${row.id}`}><Button className="h-10 rounded-full bg-[#06172a] px-4 text-[#3b9cff] shadow-none hover:bg-[#0a2340]">Review Submission <span aria-hidden="true">→</span></Button></Link>}
+              {(group === 'evaluated' || group === 'published') && <Link to={`/admin/submissions/${row.id}`}><Button className="h-10 rounded-full bg-[#06172a] px-4 text-[#3b9cff] shadow-none hover:bg-[#0a2340]">View Evaluation <span aria-hidden="true">→</span></Button></Link>}
+              {group === 'evaluated' && <Link to={`/admin/submissions/${row.id}?publish=1`}><Button className="h-10 rounded-full border border-[#363636] bg-transparent px-4 text-[#ddd] shadow-none hover:bg-[#1a1a1a]">Publish Result</Button></Link>}
+              <Button className="h-10 rounded-full px-4 text-[#8a8a8a]" variant="ghost" onClick={() => void remove(row.id)} aria-label={`Delete submission by ${row.student?.full_name || 'unknown student'}`}>Delete</Button>
+            </div>
+          </article>
+        })}
+        <footer className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#858585]">Showing <span className="text-[#ddd]">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}</span> of <span className="text-[#ddd]">{filtered.length}</span> submissions</p>
+          <div className="flex items-center gap-2"><Button variant="outline" className="h-9 border-[#333] bg-[#111] text-[#ddd] hover:bg-[#202020]" disabled={page <= 1} onClick={() => setPage(current => Math.max(1, current - 1))}>← Previous</Button><span className="px-2 text-sm text-[#999]">Page {page} of {pageCount}</span><Button variant="outline" className="h-9 border-[#333] bg-[#111] text-[#ddd] hover:bg-[#202020]" disabled={page >= pageCount} onClick={() => setPage(current => Math.min(pageCount, current + 1))}>Next →</Button></div>
         </footer>
-      </> : <div className="px-5 py-16 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-xl text-slate-500">▤</div><p className="mt-3 font-semibold text-slate-800">{rows.length ? 'No submissions in this status' : 'No submissions yet'}</p><p className="mt-1 text-sm text-slate-500">{rows.length ? 'Choose another status tab to see more work.' : 'Student submissions will appear here.'}</p></div>}
-    </Card>
-  </>
+      </div> : <div className="rounded-[22px] border border-[#292929] px-5 py-16 text-center"><p className="font-semibold">{rows.length ? 'No submissions in this status' : 'No submissions yet'}</p><p className="mt-1 text-sm text-[#999]">{rows.length ? 'Choose another tab to view submissions.' : 'Student submissions will appear here.'}</p></div>}
+    </section>
+  </div>
 }
