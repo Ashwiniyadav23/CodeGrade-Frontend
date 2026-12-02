@@ -68,7 +68,7 @@ export default function Review() {
   const published = ev?.status === 'published' || s.status === 'published'
   return <>
     <div className="mb-4"><Link to="/admin/submissions" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-slate-900"><span aria-hidden="true">←</span> Back to submissions</Link></div>
-    <PageHeader title={assessment.title || 'Submission review'} sub="Review the submitted project, inspect the rubric feedback, and publish the result." action={<Badge tone={statusTone[s.status] || 'gray'}>{String(s.status || 'pending').replaceAll('_', ' ')}</Badge>} />
+    <PageHeader title={assessment.title || 'Submission review'} sub="Review the submitted project, inspect the rubric feedback, and publish the result." action={<Badge tone={statusTone[s.status] || 'gray'}>{String(s.status || 'pending').replace(/_/g, ' ')}</Badge>} />
 
     <section aria-label="Submission and assessment details" className="mb-5 grid gap-4 lg:grid-cols-3">
       <Card className="p-5"><p className="text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Student</p><div className="mt-4 flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">{(s.student?.full_name || '?').split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('').toUpperCase()}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{s.student?.full_name || 'Unknown student'}</p><p className="mt-0.5 truncate text-xs text-slate-500">{s.student?.email || 'No email'}</p>{s.student?.batch && <p className="mt-1 text-xs text-slate-400">{s.student.batch}</p>}</div></div></Card>
