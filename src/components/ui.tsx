@@ -9,6 +9,6 @@ export const Card = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) 
 export const Label = ({ children }:{ children:React.ReactNode }) => <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">{children}</label>
 const tones:Record<string,string> = { blue:'bg-blue-50 text-blue-700 ring-blue-600/10', green:'bg-emerald-50 text-emerald-700 ring-emerald-600/10', amber:'bg-amber-50 text-amber-700 ring-amber-600/10', gray:'bg-slate-100 text-slate-600 ring-slate-600/10', red:'bg-red-50 text-red-700 ring-red-600/10' }
 export const Badge = ({ tone='gray', children }:{ tone?:string; children:React.ReactNode }) => <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset', tones[tone] ?? tones.gray)}>{children}</span>
-export const statusTone:Record<string,string> = { submitted:'blue', evaluating:'amber', review:'amber', published:'green', pending:'gray' }
+export const statusTone:Record<string,string> = { submitted:'blue', evaluating:'amber', review:'amber', theory_pending:'amber', published:'green', pending:'gray', workspace:'gray' }
 export const PageHeader = ({ title, sub, action }:{ title:string; sub?:string; action?:React.ReactNode }) =>
   <div className="mb-8 flex flex-col gap-4 border-b border-slate-200/70 pb-6 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-[28px]">{title}</h1>{sub && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{sub}</p>}</div>{action}</div>
